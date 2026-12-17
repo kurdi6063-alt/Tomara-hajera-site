@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سیستەمێ تومارکرنا هەژارا</title>
+  <!-- کتێبخانەیا SheetJS بو داگرتنا فایلی ئێکسلی یێ ڕاستەقینە (.xlsx) -->
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1f4e78;
+      --primary-hover: #163a5c;
+      --success: #217346;
+      --success-hover: #185c37;
+      --danger: #c0392b;
+      --warning: #d35400;
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #2c3e50;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* سەردێڕێ سەرەکی (٤ کلیک بو ڤەکرنا پشکا رێڤەبەری) */
+    .header {
+      background: var(--primary);
+      color: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+      user-select: none;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 26px;
+      cursor: pointer;
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 6px;
+    }
+
+    .header h1:active {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+
+    /* پشکا فورما گوندان */
+    .public-form-wrapper {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-danger { background: var(--danger); }
+    .btn-warning { background: var(--warning); }
+    .btn-secondary { background: #6c757d; }
+
+    .btn-block {
+      width: 100%;
+      padding: 13px;
+      font-size: 16px;
+    }
+
+    .status-msg {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status-success { background: #eafaf1; color: #1e8449; border: 1px solid #a9dfbf; display: block; }
+    .status-error { background: #fdecea; color: #c0392b; border: 1px solid #f5b7b1; display: block; }
+    .status-warning { background: #fef5e7; color: #d35400; border: 1px solid #fad7a0; display: block; }
+    .status-info { background: #eef6fc; color: #2471a3; border: 1px solid #aed6f1; display: block; }
+
+    /* پەیاما قفڵکرنا سیستەمی ل ئالیێ گوندان */
+    .locked-box {
+      display: none;
+      text-align: center;
+      padding: 36px 20px;
+      border: 2px dashed var(--danger);
+      border-radius: 10px;
+      background: #fff5f5;
+      color: var(--danger);
+    }
+
+    .locked-box h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+    }
+
+    .locked-box p {
+      margin: 0;
+      color: #555;
+      font-size: 15px;
+    }
+
+    /* پشکا رێڤەبەری و خشتەیێ ئێکسلی */
+    #adminSection {
+      display: none;
+    }
+
+    .admin-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .system-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-right: 8px;
+    }
+
+    .badge-open { background: #d4edda; color: #155724; }
+    .badge-locked { background: #f8d7da; color: #721c24; }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+
+    .search-bar input {
+      flex: 1;
+      min-width: 220px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .pagination-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    .pagination-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* شێوازێ خشتەیێ ئێکسلی */
+    .excel-wrapper {
+      overflow-x: auto;
+      border: 1px solid #a6a6a6;
+      background: #fff;
+      content-visibility: auto;
+    }
+
+    table.excel-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+    }
+
+    table.excel-table th,
+    table.excel-table td {
+      border: 1px solid #bfbfbf;
+      padding: 8px 10px;
+      font-size: 13px;
+      text-align: right;
+    }
+
+    table.excel-table thead tr.col-letters th {
+      background: #e6e6e6;
+      color: #333;
+      text-align: center;
+      font-weight: bold;
+      font-size: 12px;
+      padding: 4px;
+    }
+
+    table.excel-table thead tr.col-headers th {
+      background: var(--success);
+      color: #fff;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    table.excel-table tbody td.row-num {
+      background: #e6e6e6;
+      color: #333;
+      text-align: center;
+      font-weight: bold;
+      width: 48px;
+    }
+
+    table.excel-table tbody tr:nth-child(even) td:not(.row-num) {
+      background: #f9fbf9;
+    }
+
+    .del-row-btn {
+      background: #e74c3c;
+      color: #fff;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    /* موداڵا پاسۆردی و گوهۆڕینا پاسۆردی */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 10px;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .modal-box h3 {
+      margin: 0 0 14px;
+      color: var(--primary);
+      text-align: center;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+    }
+
+    .hint-note {
+      font-size: 12px;
+      color: #666;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .header, #publicSection, .admin-topbar, .search-bar, .pagination-bar, .no-print, #adminAlert { display: none !important; }
+      #adminSection { display: block !important; }
+      .card { box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- سەردێڕ: ٤ کلیک لێ بهێنە پشکا رێڤەبەری ڤەدکەت -->
+  <div class="header">
+    <h1 id="secretTitle" title="سیستەمێ تومارکرنا هەژارا">سیستەمێ تومارکرنا هەژارا</h1>
+    <p>تومارکرنا پێزانینێن خێزانێن هەژار یێن گوندان</p>
+  </div>
+
+  <!-- پشکا ١: فورما گشتی بو خەلکێ گوندان -->
+  <div id="publicSection" class="card public-form-wrapper">
+    <!-- پەیاما قفڵکرنێ دەمێ رێڤەبەر سیستەمی قفڵ دکەت -->
+    <div id="lockedBanner" class="locked-box">
+      <h2>سیستەم یێ قفڵکریە</h2>
+      <p>ل ڤی دەمێ نها دا تومارکرنا ناڤان ژ ئالیێ رێڤەبەری ڤە هاتیە راوەستاندن. هیڤیە پاشتر هەول بدەن.</p>
+    </div>
+
+    <div id="publicFormContainer">
+      <div id="publicStatus" class="status-msg"></div>
+      <form id="recordForm">
+        <div class="form-group">
+          <label for="fullName">ناڤێ سیانی *</label>
+          <input type="text" id="fullName" placeholder="نموونە: ئەحمەد عەلی محمد" required>
+        </div>
+        <div class="form-group">
+          <label for="orgBoundary">ناڤێ رێکخراوێ *</label>
+          <select id="orgBoundary" required>
+            <option value="" selected disabled>رێکخراوەکێ هەلبژێرە...</option>
+            <option value="رێکخراوا روویێ شین">رێکخراوا روویێ شین</option>
+            <option value="رێکخراوا کورەژار">رێکخراوا کورەژار</option>
+            <option value="رێکخراوا شهیدان">رێکخراوا شهیدان</option>
+            <option value="رێکخراوا سەرهەلدان">رێکخراوا سەرهەلدان</option>
+            <option value="رێکخراوا زانست">رێکخراوا زانست</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="village">ناڤێ گوندی *</label>
+          <input type="text" id="village" placeholder="ناڤێ گوندی بنڤیسە" required>
+        </div>
+        <div class="form-group">
+          <label for="phone">ژمارا موبایلێ *</label>
+          <input type="tel" id="phone" placeholder="0750xxxxxxx" required>
+        </div>
+        <div class="form-group">
+          <label for="familySize">ژمارا ئەندامێن خێزانێ *</label>
+          <input type="number" id="familySize" min="1" value="1" required>
+        </div>
+        <div class="form-group">
+          <label for="monthlyIncome">داهاتێ هەیڤانە *</label>
+          <input type="text" id="monthlyIncome" placeholder="نموونە: 250,000 یان بێ داهات" required>
+        </div>
+        <div class="form-group">
+          <label for="notes">تێبینی *</label>
+          <textarea id="notes" rows="2" placeholder="تێبینیەکێ کورت ئەگەر هەبیت..." required></textarea>
+        </div>
+        <button type="submit" id="submitBtn" class="btn btn-success btn-block">تومارکرن و هنارتن</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- پشکا ٢: پانێلا رێڤەبەری و خشتەیێ ئێکسلی -->
+  <div id="adminSection" class="card">
+    <div class="admin-topbar">
+      <div>
+        <h2 style="margin:0; font-size:20px; color:var(--primary); display:inline-block;">پشکا رێڤەبەری - خشتەیێ ئێکسلی یێ توماران</h2>
+        <span id="systemStatusBadge" class="system-badge badge-open">رەوشا سیستەمی: ڤەکریە</span>
+        <div id="recordCount" style="font-size:13px; color:#555; margin-top:4px;">سەرجەمێ گشتی: 0</div>
+      </div>
+      <div class="admin-actions">
+        <button type="button" class="btn btn-danger" id="lockSystemBtn">قفڵکرنا سیستەمی</button>
+        <button type="button" class="btn btn-success" id="unlockSystemBtn">کاراکرنا سیستەمی</button>
+        <button type="button" class="btn btn-danger" id="clearTableBtn">بەتاڵکرنا خشتەی</button>
+        <button class="btn btn-success" id="exportExcelBtn">داگرتنا ئێکسلی (.xlsx)</button>
+        <button class="btn btn-primary" onclick="window.print()">چاپکرن</button>
+        <button class="btn btn-warning" id="openChangePassBtn">گوهۆڕینا پاسۆردی</button>
+        <button class="btn btn-secondary" id="logoutAdminBtn">زڤرین بو فورمێ</button>
+      </div>
+    </div>
+
+    <!-- ئاگەهدارکرن (بو پێزانینان یان خەلەتیا Firebase) -->
+    <div id="adminAlert" class="status-msg"></div>
+
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="لێگەریان ل دویڤ ناڤی، ناڤێ رێکخراوێ، گوندی، داهاتێ هەیڤانە، یان موبایلێ...">
+    </div>
+
+    <div class="excel-wrapper">
+      <table class="excel-table">
+        <thead>
+          <tr class="col-letters">
+            <th></th>
+            <th>A</th>
+            <th>B</th>
+            <th>C</th>
+            <th>D</th>
+            <th>E</th>
+            <th>F</th>
+            <th>G</th>
+            <th class="no-print">H</th>
+          </tr>
+          <tr class="col-headers">
+            <th>#</th>
+            <th>ناڤێ سیانی</th>
+            <th>ناڤێ رێکخراوێ</th>
+            <th>ناڤێ گوندی</th>
+            <th>ژمارا موبایلێ</th>
+            <th>ژمارا ئەندامان</th>
+            <th>داهاتێ هەیڤانە</th>
+            <th>تێبینی</th>
+            <th class="no-print">کریار</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="pagination-bar" id="paginationBar">
+      <span id="pageInfo">رووپەل ١ ژ ١</span>
+      <div class="pagination-btns">
+        <button type="button" class="btn btn-secondary" id="prevPageBtn">بەری نها</button>
+        <button type="button" class="btn btn-secondary" id="nextPageBtn">یێ پشتی</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- موداڵا چوونەژورەوێ یا رێڤەبەری (داخوازکرنا پاسۆردی) -->
+<div id="loginModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3>چوونەژورەوێ یا رێڤەبەری</h3>
+    <div id="loginError" class="status-msg status-error" style="display:none;">پاسۆرد یێ خەلەتە!</div>
+    <div class="form-group">
+      <label for="adminPassInput">پاسۆردێ رێڤەبەری بنڤیسە</label>
+      <input type="password" id="adminPassInput" placeholder="********">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="confirmLoginBtn">چوونەژور</button>
+      <button class="btn btn-secondary" id="cancelLoginBtn">پاشگەزبوون</button>
+    </div>
+    <div class="hint-note">پاسۆردێ دەستپێکێ: 1234</div>
+  </div>
+</div>
+
+<!-- موداڵا گوهۆڕینا پاسۆردی -->
+<div id="changePassModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3>گوهۆڕینا پاسۆردێ رێڤەبەری</h3>
+    <div id="changePassStatus" class="status-msg"></div>
+    <div class="form-group">
+      <label for="oldPassInput">پاسۆردێ نها</label>
+      <input type="password" id="oldPassInput" placeholder="پاسۆردێ نها">
+    </div>
+    <div class="form-group">
+      <label for="newPassInput">پاسۆردێ نوی</label>
+      <input type="password" id="newPassInput" placeholder="کێمتر نەبیت ژ ٤ پیتان یان ژماران">
+    </div>
+    <div class="form-group">
+      <label for="confirmNewPassInput">دووبارەکرنا پاسۆردێ نوی</label>
+      <input type="password" id="confirmNewPassInput" placeholder="پاسۆردێ نوی دووبارە بکە">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-success" id="saveNewPassBtn">پاشەکەوتکرن</button>
+      <button class="btn btn-secondary" id="cancelChangePassBtn">گرتن</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getFirestore,
+    collection,
+    addDoc,
+    onSnapshot,
+    deleteDoc,
+    doc,
+    setDoc,
+    serverTimestamp,
+    query,
+    orderBy
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // کلیلێن پرۆژەیا خۆ ژ Firebase Console ل ڤێرێ بدانە
+  const firebaseConfig = {
+    apiKey: "AIzaSy...",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "1:123456789:web:abcdef"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const collectionRef = collection(db, "village_poor");
+  const settingsDocRef = doc(db, "system_settings", "config");
+
+  const CACHE_KEY = "village_poor_cache_v1";
+  const LOCK_CACHE_KEY = "village_locked_cache_v1";
+  const PASS_KEY = "village_admin_password";
+  const PAGE_SIZE = 100;
+
+  let isSystemLocked = localStorage.getItem(LOCK_CACHE_KEY) === "true";
+  let allRecords = [];
+  let filteredRecords = [];
+  let currentPage = 1;
+  let adminLoadedOnce = false;
+  let isSubmitting = false;
+
+  const lockedBanner = document.getElementById("lockedBanner");
+  const publicFormContainer = document.getElementById("publicFormContainer");
+  const systemStatusBadge = document.getElementById("systemStatusBadge");
+  const lockSystemBtn = document.getElementById("lockSystemBtn");
+  const unlockSystemBtn = document.getElementById("unlockSystemBtn");
+  const submitBtn = document.getElementById("submitBtn");
+
+  let lastManualToggleAt = 0;
+
+  function applyLockUI(locked) {
+    const nextLocked = !!locked;
+    isSystemLocked = nextLocked;
+    localStorage.setItem(LOCK_CACHE_KEY, String(isSystemLocked));
+
+    if (isSystemLocked) {
+      lockedBanner.style.display = "block";
+      publicFormContainer.style.display = "none";
+      submitBtn.disabled = true;
+      systemStatusBadge.textContent = "رەوشا سیستەمی: قفڵکریە";
+      systemStatusBadge.className = "system-badge badge-locked";
+      lockSystemBtn.disabled = true;
+      unlockSystemBtn.disabled = false;
+    } else {
+      lockedBanner.style.display = "none";
+      publicFormContainer.style.display = "block";
+      submitBtn.disabled = isSubmitting;
+      systemStatusBadge.textContent = "رەوشا سیستەمی: ڤەکریە";
+      systemStatusBadge.className = "system-badge badge-open";
+      lockSystemBtn.disabled = false;
+      unlockSystemBtn.disabled = true;
+    }
+  }
+
+  applyLockUI(isSystemLocked);
+
+  onSnapshot(settingsDocRef, (snap) => {
+    if (Date.now() - lastManualToggleAt < 3000) return;
+    if (snap.exists() && typeof snap.data().locked === "boolean") {
+      applyLockUI(snap.data().locked);
+    }
+  }, (error) => {
+    console.warn("نەشیا رەوشا سیستەمی بهێتە خواندن:", error);
+  });
+
+  async function setSystemLockState(targetLocked) {
+    lastManualToggleAt = Date.now();
+    applyLockUI(targetLocked);
+    try {
+      await setDoc(settingsDocRef, { locked: targetLocked, updatedAt: serverTimestamp() }, { merge: true });
+    } catch (error) {
+      console.warn("Firebase lock sync warning:", error);
+    }
+  }
+
+  lockSystemBtn.addEventListener("click", async () => {
+    await setSystemLockState(true);
+  });
+
+  unlockSystemBtn.addEventListener("click", async () => {
+    await setSystemLockState(false);
+  });
+
+  function getAdminPassword() {
+    return localStorage.getItem(PASS_KEY) || "1234";
+  }
+
+  let clickCount = 0;
+  let clickTimer = null;
+  const secretTitle = document.getElementById("secretTitle");
+  const loginModal = document.getElementById("loginModal");
+  const adminPassInput = document.getElementById("adminPassInput");
+  const loginError = document.getElementById("loginError");
+
+  secretTitle.addEventListener("click", () => {
+    clickCount++;
+    clearTimeout(clickTimer);
+    if (clickCount >= 4) {
+      clickCount = 0;
+      loginError.style.display = "none";
+      adminPassInput.value = "";
+      loginModal.style.display = "flex";
+      requestAnimationFrame(() => adminPassInput.focus());
+    } else {
+      clickTimer = setTimeout(() => { clickCount = 0; }, 1200);
+    }
+  });
+
+  const publicSection = document.getElementById("publicSection");
+  const adminSection = document.getElementById("adminSection");
+
+  function openAdminPanel() {
+    if (adminPassInput.value === getAdminPassword()) {
+      loginModal.style.display = "none";
+      publicSection.style.display = "none";
+      adminSection.style.display = "block";
+      if (!adminLoadedOnce) {
+        loadCachedRecords();
+        startFirestoreListener();
+      } else {
+        renderTable();
+      }
+    } else {
+      loginError.style.display = "block";
+    }
+  }
+
+  document.getElementById("confirmLoginBtn").addEventListener("click", openAdminPanel);
+  adminPassInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") openAdminPanel();
+  });
+  document.getElementById("cancelLoginBtn").addEventListener("click", () => {
+    loginModal.style.display = "none";
+  });
+
+  document.getElementById("logoutAdminBtn").addEventListener("click", () => {
+    adminSection.style.display = "none";
+    publicSection.style.display = "block";
+  });
+
+  const changePassModal = document.getElementById("changePassModal");
+  const changePassStatus = document.getElementById("changePassStatus");
+
+  document.getElementById("openChangePassBtn").addEventListener("click", () => {
+    changePassStatus.className = "status-msg";
+    changePassStatus.textContent = "";
+    document.getElementById("oldPassInput").value = "";
+    document.getElementById("newPassInput").value = "";
+    document.getElementById("confirmNewPassInput").value = "";
+    changePassModal.style.display = "flex";
+  });
+
+  document.getElementById("cancelChangePassBtn").addEventListener("click", () => {
+    changePassModal.style.display = "none";
+  });
+
+  document.getElementById("saveNewPassBtn").addEventListener("click", () => {
+    const oldP = document.getElementById("oldPassInput").value;
+    const newP = document.getElementById("newPassInput").value;
+    const confP = document.getElementById("confirmNewPassInput").value;
+
+    if (oldP !== getAdminPassword()) {
+      changePassStatus.className = "status-msg status-error";
+      changePassStatus.textContent = "پاسۆردێ نها یێ خەلەتە!";
+      return;
+    }
+    if (newP.length < 4) {
+      changePassStatus.className = "status-msg status-error";
+      changePassStatus.textContent = "پاسۆردێ نوی دڤێت کێمتر نەبیت ژ ٤ پیتان یان ژماران.";
+      return;
+    }
+    if (newP !== confP) {
+      changePassStatus.className = "status-msg status-error";
+      changePassStatus.textContent = "پاسۆردێ نوی و دووبارەکرنێ وەک ئێک نینن!";
+      return;
+    }
+
+    localStorage.setItem(PASS_KEY, newP);
+    changePassStatus.className = "status-msg status-success";
+    changePassStatus.textContent = "پاسۆرد ب سەرکەفتی هاتە گوهۆڕین!";
+    setTimeout(() => { changePassModal.style.display = "none"; }, 900);
+  });
+
+  const recordForm = document.getElementById("recordForm");
+  const publicStatus = document.getElementById("publicStatus");
+  let statusTimeout = null;
+
+  recordForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (isSystemLocked || isSubmitting) {
+      if (isSystemLocked) {
+        publicStatus.className = "status-msg status-error";
+        publicStatus.textContent = "سیستەم ل ڤی دەمێ نها دا یێ قفڵکریە!";
+      }
+      return;
+    }
+
+    const fullNameEl = document.getElementById("fullName");
+    const orgBoundaryEl = document.getElementById("orgBoundary");
+    const villageEl = document.getElementById("village");
+    const phoneEl = document.getElementById("phone");
+    const familySizeEl = document.getElementById("familySize");
+    const monthlyIncomeEl = document.getElementById("monthlyIncome");
+    const notesEl = document.getElementById("notes");
+
+    const fullName = fullNameEl.value.trim();
+    const orgBoundary = orgBoundaryEl.value.trim();
+    const village = villageEl.value.trim();
+    const phone = phoneEl.value.trim();
+    const familySizeRaw = familySizeEl.value.trim();
+    const familySize = Number(familySizeRaw);
+    const monthlyIncome = monthlyIncomeEl.value.trim();
+    const notes = notesEl.value.trim();
+
+    if (!fullName || !orgBoundary || !village || !phone || !familySizeRaw || !Number.isFinite(familySize) || familySize < 1 || !monthlyIncome || !notes) {
+      clearTimeout(statusTimeout);
+      publicStatus.className = "status-msg status-error";
+      publicStatus.textContent = "هەتا هەمی خانە تژی نەبن فورم ناهێتە هنارتن!";
+      if (!fullName) fullNameEl.focus();
+      else if (!orgBoundary) orgBoundaryEl.focus();
+      else if (!village) villageEl.focus();
+      else if (!phone) phoneEl.focus();
+      else if (!familySizeRaw || !Number.isFinite(familySize) || familySize < 1) familySizeEl.focus();
+      else if (!monthlyIncome) monthlyIncomeEl.focus();
+      else notesEl.focus();
+      return;
+    }
+
+    // ئێکسەر فورم خالی ببیت و ئامادە بیت بو تومارکرنا کەسەکێ دی
+    recordForm.reset();
+    document.getElementById("familySize").value = "1";
+    document.getElementById("fullName").focus();
+
+    // ئێکسەر بنڤیسیت «هاتە هنارتن» ل سەر فورمێ و دوگمێ
+    clearTimeout(statusTimeout);
+    publicStatus.className = "status-msg status-success";
+    publicStatus.textContent = "هاتە هنارتن";
+    submitBtn.textContent = "هاتە هنارتن";
+
+    statusTimeout = setTimeout(() => {
+      publicStatus.className = "status-msg";
+      if (!isSystemLocked) {
+        submitBtn.textContent = "تومارکرن و هنارتن";
+      }
+    }, 2000);
+
+    // هنارتن بو Firebase د پشت پەردەی دا بێی راوەستاندنا فورمێ
+    addDoc(collectionRef, {
+      fullName,
+      orgBoundary,
+      village,
+      phone,
+      familySize,
+      monthlyIncome,
+      notes,
+      createdAt: serverTimestamp()
+    }).then((docRef) => {
+      if (adminLoadedOnce) {
+        allRecords.unshift(buildSearchIndex({
+          id: docRef.id,
+          fullName,
+          orgBoundary,
+          village,
+          phone,
+          familySize,
+          monthlyIncome,
+          notes
+        }));
+        saveCache(allRecords);
+        applyFilterAndRender(false);
+      }
+    }).catch((error) => {
+      console.error("خەلەتی د تومارکرنێ دا:", error);
+      clearTimeout(statusTimeout);
+      publicStatus.className = "status-msg status-error";
+      publicStatus.textContent = "خەلەتیەک چێبوو دەمێ هنارتنێ دا! پشتراست ببە ژ پەیوەندیا Firebase و ئینتەرنێتێ.";
+    });
+  });
+
+  const tableBody = document.getElementById("tableBody");
+  const recordCount = document.getElementById("recordCount");
+  const adminAlert = document.getElementById("adminAlert");
+  const searchInput = document.getElementById("searchInput");
+  const pageInfo = document.getElementById("pageInfo");
+  const prevPageBtn = document.getElementById("prevPageBtn");
+  const nextPageBtn = document.getElementById("nextPageBtn");
+
+  function saveCache(records) {
+    try {
+      const slim = records.slice(0, 1500).map(({ id, fullName, orgBoundary, village, phone, familySize, monthlyIncome, notes }) => ({
+        id, fullName, orgBoundary, village, phone, familySize, monthlyIncome, notes
+      }));
+      localStorage.setItem(CACHE_KEY, JSON.stringify(slim));
+    } catch (_) {}
+  }
+
+  function loadCachedRecords() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          allRecords = parsed;
+          applyFilterAndRender(false);
+        }
+      }
+    } catch (_) {}
+  }
+
+  function applyFilterAndRender(resetPage = true) {
+    const term = searchInput.value.trim().toLowerCase();
+    if (!term) {
+      filteredRecords = allRecords;
+    } else {
+      filteredRecords = allRecords.filter((r) =>
+        (r._search || "").includes(term)
+      );
+    }
+    if (resetPage) currentPage = 1;
+    renderTable();
+  }
+
+  function renderTable() {
+    const totalFiltered = filteredRecords.length;
+    const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    const startIdx = (currentPage - 1) * PAGE_SIZE;
+    const pageItems = filteredRecords.slice(startIdx, startIdx + PAGE_SIZE);
+
+    const fragment = document.createDocumentFragment();
+    pageItems.forEach((data, idx) => {
+      const tr = document.createElement("tr");
+
+      const tdNum = document.createElement("td");
+      tdNum.className = "row-num";
+      tdNum.textContent = String(startIdx + idx + 1);
+
+      const tdName = document.createElement("td");
+      tdName.textContent = data.fullName || "";
+
+      const tdOrg = document.createElement("td");
+      tdOrg.textContent = data.orgBoundary || "";
+
+      const tdVillage = document.createElement("td");
+      tdVillage.textContent = data.village || "";
+
+      const tdPhone = document.createElement("td");
+      tdPhone.textContent = data.phone || "";
+
+      const tdFamily = document.createElement("td");
+      tdFamily.style.textAlign = "center";
+      tdFamily.textContent = data.familySize || "";
+
+      const tdIncome = document.createElement("td");
+      tdIncome.textContent = data.monthlyIncome || "";
+
+      const tdNotes = document.createElement("td");
+      tdNotes.textContent = data.notes || "";
+
+      const tdAction = document.createElement("td");
+      tdAction.className = "no-print";
+      tdAction.style.textAlign = "center";
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "del-row-btn";
+      delBtn.dataset.id = data.id;
+      delBtn.textContent = "ژێبرن";
+      tdAction.appendChild(delBtn);
+
+      tr.append(tdNum, tdName, tdOrg, tdVillage, tdPhone, tdFamily, tdIncome, tdNotes, tdAction);
+      fragment.appendChild(tr);
+    });
+
+    tableBody.replaceChildren(fragment);
+    recordCount.textContent = `سەرجەمێ گشتی یێ ناڤان: ${allRecords.length} (دیارکری: ${totalFiltered})`;
+    pageInfo.textContent = `رووپەل ${currentPage} ژ ${totalPages}`;
+    prevPageBtn.disabled = currentPage <= 1;
+    nextPageBtn.disabled = currentPage >= totalPages;
+  }
+
+  tableBody.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".del-row-btn");
+    if (!btn) return;
+    const docId = btn.dataset.id;
+    if (!docId) return;
+    if (!confirm("پشتراستی دڤێت ڤی ناڤی ژێببەی؟")) return;
+
+    btn.disabled = true;
+    try {
+      await deleteDoc(doc(db, "village_poor", docId));
+      allRecords = allRecords.filter((r) => r.id !== docId);
+      saveCache(allRecords);
+      applyFilterAndRender(false);
+    } catch (error) {
+      console.error("خەلەتی د ژێبرنێ دا:", error);
+      alert("خەلەتیەک چێبوو دەمێ ژێبرنێ دا!");
+      btn.disabled = false;
+    }
+  });
+
+  let searchDebounce = null;
+  searchInput.addEventListener("input", () => {
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => applyFilterAndRender(true), 120);
+  });
+
+  prevPageBtn.addEventListener("click", () => {
+    if (currentPage > 1) {
+      currentPage--;
+      renderTable();
+    }
+  });
+
+  nextPageBtn.addEventListener("click", () => {
+    const totalPages = Math.max(1, Math.ceil(filteredRecords.length / PAGE_SIZE));
+    if (currentPage < totalPages) {
+      currentPage++;
+      renderTable();
+    }
+  });
+
+  function buildSearchIndex(item) {
+    item._search = [
+      item.fullName,
+      item.orgBoundary,
+      item.village,
+      item.phone,
+      item.monthlyIncome,
+      item.notes
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return item;
+  }
+
+  function startFirestoreListener() {
+    adminLoadedOnce = true;
+    const q = query(collectionRef, orderBy("createdAt", "desc"));
+    onSnapshot(q, (snapshot) => {
+      const list = [];
+      snapshot.forEach((docSnap) => {
+        list.push(buildSearchIndex({ id: docSnap.id, ...docSnap.data() }));
+      });
+      allRecords = list;
+      saveCache(allRecords);
+      applyFilterAndRender(false);
+      adminAlert.className = "status-msg";
+    }, (error) => {
+      console.error("خەلەتی د خواندنێ دا:", error);
+      adminAlert.className = "status-msg status-error";
+      adminAlert.textContent = "نەشێت پەیوەندیێ ب Firebase بکەت. کلیلێن firebaseConfig بپشکنە.";
+    });
+  }
+
+  document.getElementById("clearTableBtn").addEventListener("click", async () => {
+    if (allRecords.length === 0) {
+      alert("خشتە هەر بەتاڵە!");
+      return;
+    }
+    if (!confirm("پشتراستی دڤێت هەمی تومارێن ناو خشتەی و Firebase بهێنە ژێبرن؟")) return;
+
+    const clearBtn = document.getElementById("clearTableBtn");
+    clearBtn.disabled = true;
+
+    const idsToDelete = allRecords.map((r) => r.id).filter(Boolean);
+    allRecords = [];
+    filteredRecords = [];
+    currentPage = 1;
+    localStorage.removeItem(CACHE_KEY);
+    renderTable();
+
+    try {
+      await Promise.all(idsToDelete.map((id) => deleteDoc(doc(db, "village_poor", id))));
+      adminAlert.className = "status-msg status-success";
+      adminAlert.textContent = "خشتە ب سەرکەفتی هاتە بەتاڵکرن.";
+      setTimeout(() => {
+        if (adminAlert.textContent === "خشتە ب سەرکەفتی هاتە بەتاڵکرن.") {
+          adminAlert.className = "status-msg";
+          adminAlert.textContent = "";
+        }
+      }, 2500);
+    } catch (error) {
+      console.warn("Firebase clear table warning:", error);
+      adminAlert.className = "status-msg status-warning";
+      adminAlert.textContent = "خشتە ل سەر ڤی ئامێری هاتە بەتاڵکرن؛ پەیوەندیا Firebase بپشکنە ئەگەر داتا د Firestore دا مان.";
+    } finally {
+      clearBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("exportExcelBtn").addEventListener("click", () => {
+    if (allRecords.length === 0) {
+      alert("چ داتا نینن بو هنارتنێ!");
+      return;
+    }
+    if (typeof XLSX === "undefined") {
+      alert("کتێبخانەیا ئێکسلی هێشتا بار نەبوویە، چرکەکێ راوەستە و دووبارە بکە.");
+      return;
+    }
+    const rows = allRecords.map((r, i) => ({
+      "#": i + 1,
+      "ناڤێ سیانی": r.fullName || "",
+      "ناڤێ رێکخراوێ": r.orgBoundary || "",
+      "ناڤێ گوندی": r.village || "",
+      "ژمارا موبایلێ": r.phone || "",
+      "ژمارا ئەندامان": r.familySize || "",
+      "داهاتێ هەیڤانە": r.monthlyIncome || "",
+      "تێبینی": r.notes || ""
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    if (!wb.Workbook) wb.Workbook = {};
+    if (!wb.Workbook.Views) wb.Workbook.Views = [{}];
+    wb.Workbook.Views[0].RTL = true;
+    XLSX.utils.book_append_sheet(wb, ws, "هەژارێن گوندان");
+    XLSX.writeFile(wb, "سیستەمێ_تومارکرنا_هەژارا.xlsx");
+  });
+</script>
+
+</body>
+</html>
